@@ -16,7 +16,9 @@ Jest to wersja V5.1, przebudowana przez **Paweł Pawełek** na bazie popularnej 
 
 Wtyczka została przetestowana i działa na popularnych obrazach, m.in.:
 * OpenATV (6.4 - 7.x)
-* OpenPLI
+* OpenPLi
+
+To zakres opisanych dotychczas testów, nie deklaracja zgodności z nowszymi wydaniami OpenATV lub OpenPLi. Nie potwierdzono go dla każdej kombinacji tunera i obrazu.
 
 ## Licencja
 
