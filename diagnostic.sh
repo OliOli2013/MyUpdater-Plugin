@@ -3,6 +3,8 @@
 # Sprawdza kompatybilność systemu i wymagania
 
 set -e
+ERRORS=0
+WARNINGS=0
 
 # Kolory dla wyświetlania
 RED='\033[0;31m'
@@ -16,25 +18,24 @@ log() {
 }
 
 print_status() {
-    if [ "$2" = "OK" ]; then
-        echo -e "${GREEN}✓${NC} $1"
-    elif [ "$2" = "WARN" ]; then
-        echo -e "${YELLOW}⚠${NC} $1"
-    else
-        echo -e "${RED}✗${NC} $1"
-    fi
+    case "$2" in
+      WARN) WARNINGS=$((WARNINGS + 1)); printf '%s\n' "⚠ $1" ;;
+      ERROR) ERRORS=$((ERRORS + 1)); printf '%s\n' "✗ $1" ;;
+      INFO) printf '%s\n' "$1" ;;
+      *) printf '%s\n' "✓ $1" ;;
+    esac
 }
 
 # Nagłówek
 echo "------------------------------------------"
-echo -e "${BLUE}MyUpdater Enhanced - Diagnostyka Systemu${NC}"
+printf '%b\n' "${BLUE}MyUpdater Enhanced - Diagnostyka Systemu${NC}"
 echo "------------------------------------------"
 echo ""
 
 log "Rozpoczynam diagnostykę systemu"
 
 # 1. Detekcja systemu
-echo -e "${BLUE}1. Informacje o systemie:${NC}"
+printf '%b\n' "${BLUE}1. Informacje o systemie:${NC}"
 if [ -f /etc/openatv-release ]; then
     OPENATV_VERSION=$(cat /etc/openatv-release | head -1)
     print_status "System: OpenATV $OPENATV_VERSION" "OK"
@@ -54,7 +55,7 @@ fi
 
 # 2. Sprawdzenie wersji Enigma2
 echo ""
-echo -e "${BLUE}2. Wersja Enigma2:${NC}"
+printf '%b\n' "${BLUE}2. Wersja Enigma2:${NC}"
 if command -v opkg >/dev/null 2>&1; then
     ENIGMA2_VERSION=$(opkg list-installed | grep -i enigma2 | head -1)
     if [ -n "$ENIGMA2_VERSION" ]; then
@@ -71,15 +72,15 @@ fi
 
 # 3. Sprawdzenie wymaganych pakietów
 echo ""
-echo -e "${BLUE}3. Wymagane pakiety:${NC}"
-REQUIRED_PKGS="wget curl tar unzip bash python-json python-core"
+printf '%b\n' "${BLUE}3. Wymagane pakiety:${NC}"
+REQUIRED_PKGS="wget tar unzip bash"
 MISSING_PKGS=""
 
 for PKG in $REQUIRED_PKGS; do
-    if command -v $PKG >/dev/null 2>&1 || opkg list-installed | grep -q "^$PKG " 2>/dev/null; then
+    if command -v $PKG >/dev/null 2>&1; then
         print_status "$PKG: Zainstalowany" "OK"
     else
-        print_status "$PKG: Brak" "WARN"
+        print_status "$PKG: Brak" "ERROR"
         MISSING_PKGS="$MISSING_PKGS $PKG"
     fi
 done
@@ -90,7 +91,7 @@ fi
 
 # 4. Sprawdzenie miejsca na dysku
 echo ""
-echo -e "${BLUE}4. Przestrzeń dyskowa:${NC}"
+printf '%b\n' "${BLUE}4. Przestrzeń dyskowa:${NC}"
 ROOT_AVAIL=$(df / | tail -1 | awk '{print $4}')
 ROOT_SIZE=$(df -h / | tail -1 | awk '{print $4}')
 ROOT_USED=$(df -h / | tail -1 | awk '{print $3}')
@@ -112,7 +113,7 @@ log "Przestrzeń dyskowa - root: $ROOT_AVAIL KB dostępne"
 
 # 5. Sprawdzenie połączenia internetowego
 echo ""
-echo -e "${BLUE}5. Połączenie internetowe:${NC}"
+printf '%b\n' "${BLUE}5. Połączenie internetowe:${NC}"
 if ping -c 1 8.8.8.8 >/dev/null 2>&1; then
     print_status "Internet: Połączenie aktywne" "OK"
     log "Połączenie internetowe: OK"
@@ -133,7 +134,7 @@ fi
 
 # 6. Sprawdzenie softcamów
 echo ""
-echo -e "${BLUE}6. Zainstalowane softcamy:${NC}"
+printf '%b\n' "${BLUE}6. Zainstalowane softcamy:${NC}"
 if command -v opkg >/dev/null 2>&1; then
     SOFTCAMS=$(opkg list-installed | grep -i "softcam\|oscam\|ncam" | head -5)
     if [ -n "$SOFTCAMS" ]; then
@@ -149,7 +150,7 @@ fi
 
 # 7. Sprawdzenie uprawnień
 echo ""
-echo -e "${BLUE}7. Uprawnienia:${NC}"
+printf '%b\n' "${BLUE}7. Uprawnienia:${NC}"
 if [ "$(id -u)" -eq 0 ]; then
     print_status "Uprawnienia: Uruchomiono jako root" "OK"
 else
@@ -158,8 +159,11 @@ fi
 
 # 8. Testowanie komend systemowych
 echo ""
-echo -e "${BLUE}8. Testowanie komend systemowych:${NC}"
-TEST_COMMANDS="opkg wget curl tar unzip"
+printf '%b\n' "${BLUE}8. Testowanie komend systemowych:${NC}"
+if ! command -v python3 >/dev/null && ! command -v python >/dev/null; then
+    print_status "Brak Pythona" ERROR
+fi
+TEST_COMMANDS="opkg curl"
 for CMD in $TEST_COMMANDS; do
     if command -v $CMD >/dev/null 2>&1; then
         print_status "$CMD: Dostępny" "OK"
@@ -171,20 +175,18 @@ done
 # 9. Podsumowanie
 echo ""
 echo "------------------------------------------"
-echo -e "${BLUE}PODSUMOWANIE:${NC}"
+printf '%b\n' "${BLUE}PODSUMOWANIE:${NC}"
 
-ERRORS=$(grep -c "✗" <<< "$(echo -e "\n" && echo "")" 2>/dev/null || echo "0")
-WARNINGS=$(grep -c "⚠" <<< "$(echo -e "\n" && echo "")" 2>/dev/null || echo "0")
-
+echo "Błędy: $ERRORS, ostrzeżenia: $WARNINGS"
 if [ "$ERRORS" -eq 0 ] && [ "$WARNINGS" -eq 0 ]; then
-    echo -e "${GREEN}✓ System jest gotowy do instalacji MyUpdater Enhanced!${NC}"
+    printf '%b\n' "${GREEN}✓ System jest gotowy do instalacji MyUpdater Enhanced!${NC}"
     log "Diagnostyka zakończona sukcesem"
 elif [ "$ERRORS" -eq 0 ]; then
-    echo -e "${YELLOW}⚠ System ma pewne ostrzeżenia, ale instalacja powinna się udać.${NC}"
+    printf '%b\n' "${YELLOW}⚠ System ma pewne ostrzeżenia, ale instalacja powinna się udać.${NC}"
     echo "Sprawdź logi ostrzeżeń powyżej."
     log "Diagnostyka zakończona z ostrzeżeniami"
 else
-    echo -e "${RED}✗ System ma błędy uniemożliwiające instalację.${NC}"
+    printf '%b\n' "${RED}✗ System ma błędy uniemożliwiające instalację.${NC}"
     echo "Napraw problemy i uruchom diagnostykę ponownie."
     log "Diagnostyka zakończona błędami"
 fi
@@ -194,4 +196,4 @@ echo "Szczegóły znajdziesz w: /tmp/MyUpdater_diagnostic.log"
 echo "------------------------------------------"
 
 log "Diagnostyka zakończona"
-exit 0
+[ "$ERRORS" -eq 0 ]

@@ -1,0 +1,5 @@
+{
+  "tag": "v5.2",
+  "title": "MyUpdater Enhanced 5.2",
+  "notes": "Poprawiono import i przeładowywanie bukietów M3U, obsługę adresów z numerem portu, diagnostykę oraz wykrywanie aktualizacji. Instalator przygotowuje pliki przed podmianą i wymaga HTTPS."
+}

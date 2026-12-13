@@ -7,7 +7,7 @@
 PLUGIN_DIR="/usr/lib/enigma2/python/Plugins/Extensions/MyUpdater"
 GITHUB_RAW_URL="https://raw.githubusercontent.com/OliOli2013/MyUpdater-Plugin/main/usr/lib/enigma2/python/Plugins/Extensions/MyUpdater"
 # *** POPRAWKA: Usunięto python-json i python-core z listy ***
-REQUIRED_PKGS="wget curl tar unzip bash"
+REQUIRED_PKGS="wget tar unzip bash"
 
 # Pliki do pobrania
 FILES_TO_DOWNLOAD="
@@ -121,93 +121,49 @@ else
     echo "> Wszystkie wymagane zależności są już zainstalowane."
 fi
 
-# --- Tworzenie katalogu wtyczki ---
-echo ""
-echo ">>> Tworzenie katalogu wtyczki:"
-echo "  $PLUGIN_DIR"
-mkdir -p "$PLUGIN_DIR"
-
-# --- Pobieranie plików wtyczki ---
-echo ""
-echo ">>> Pobieranie plików wtyczki..."
-SUCCESS=true
-FAILED_FILES=""
-
-for FILE in $FILES_TO_DOWNLOAD; do
-    echo "  > Pobieranie $FILE..."
-    
-    # Specjalne traktowanie dla plugin_enhanced.py
-    if [ "$FILE" = "plugin_enhanced.py" ]; then
-        TARGET_FILE="plugin.py"
-    else
-        TARGET_FILE="$FILE"
+set -eu
+parent=$(dirname "$PLUGIN_DIR")
+mkdir -p "$parent"
+work=$(mktemp -d "$parent/.myupdater.XXXXXX")
+stage="$work/new"
+backup="$work/previous"
+cleanup() {
+    if [ -d "$backup" ] && [ ! -e "$PLUGIN_DIR" ]; then
+        mv "$backup" "$PLUGIN_DIR" || return 1
     fi
-    
-    if wget -q --timeout=30 "$GITHUB_RAW_URL/$FILE" -O "$PLUGIN_DIR/$TARGET_FILE" 2>/dev/null; then
-        echo "    ✓ Sukces"
-        log "Pobrano: $FILE jako $TARGET_FILE"
-    else
-        echo "    ✗ BŁĄD"
-        log "Błąd pobierania: $FILE"
-        SUCCESS=false
-        FAILED_FILES="$FAILED_FILES $FILE"
-    fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+mkdir -m 755 "$stage"
+for src in $FILES_TO_DOWNLOAD diagnostic.sh; do
+    url="$GITHUB_RAW_URL/$src"
+    dest="$src"
+    case "$src" in
+      plugin_enhanced.py) dest=plugin.py ;;
+      diagnostic.sh) url="https://raw.githubusercontent.com/OliOli2013/MyUpdater-Plugin/main/diagnostic.sh" ;;
+    esac
+    wget -q -T 30 -O "$stage/$dest" "$url" && test -s "$stage/$dest" || {
+        echo "Błąd pobierania HTTPS ($src). Sprawdź zegar i certyfikaty CA."
+        exit 1
+    }
 done
-
-if [ "$SUCCESS" = false ]; then
-    echo ""
-    echo "!!! BŁĄD: Nie udało się pobrać plików:$FAILED_FILES"
-    echo "!!! Sprawdź połączenie internetowe i spróbuj ponownie."
-    log "Błąd pobierania plików: $FAILED_FILES"
-    echo "------------------------------------------"
-    exit 1
+PY=$(command -v python3 || command -v python)
+"$PY" - "$stage" <<'PY'
+import os,sys
+for name in ('__init__.py','plugin.py'):
+    with open(os.path.join(sys.argv[1],name),'rb') as f:
+        compile(f.read(),name,'exec')
+for name in ('logo.png','myupdater.png'):
+    with open(os.path.join(sys.argv[1],name),'rb') as f:
+        if f.read(8)!=b'\x89PNG\r\n\x1a\n':
+            raise SystemExit('Invalid PNG')
+PY
+for file in "$stage"/*.sh; do sh -n "$file"; chmod 755 "$file"; done
+chmod 644 "$stage"/*.py "$stage"/*.png
+if [ -d "$PLUGIN_DIR" ]; then mv "$PLUGIN_DIR" "$backup"; fi
+mv "$stage" "$PLUGIN_DIR"
+echo "MyUpdater jest gotowy. Uruchom ponownie GUI Enigma2."
+if [ "$#" -gt 0 ] && [ "$1" = "--restart" ]; then
+    systemctl restart enigma2
 fi
-
-# --- Nadawanie uprawnień ---
-echo ""
-echo ">>> Ustawianie uprawnień dla plików wtyczki..."
-chmod 644 "$PLUGIN_DIR"/*.png "$PLUGIN_DIR"/*.py 2>/dev/null || true
-chmod +x "$PLUGIN_DIR/install_archive_script.sh"
-
-# --- Czyszczenie starych plików ---
-echo ""
-echo ">>> Czyszczenie starych plików..."
-rm -f "$PLUGIN_DIR"/*.pyo 2>/dev/null || true
-rm -f "$PLUGIN_DIR"/*.pyc 2>/dev/null || true
-
-# --- Sprawdzenie instalacji ---
-echo ""
-echo ">>> Sprawdzanie instalacji..."
-MISSING_FILES=""
-for FILE in plugin.py logo.png myupdater.png __init__.py install_archive_script.sh; do
-    if [ ! -f "$PLUGIN_DIR/$FILE" ]; then
-        MISSING_FILES="$MISSING_FILES $FILE"
-    fi
-done
-
-if [ -n "$MISSING_FILES" ]; then
-    echo "!!! BŁĄD: Brakujące pliki:$MISSING_FILES"
-    log "Brakujące pliki: $MISSING_FILES"
-    echo "------------------------------------------"
-    exit 1
-fi
-
-# --- Informacja o zakończeniu ---
-echo ""
-echo "------------------------------------------"
-echo ">>> INSTALACJA ZAKOŃCZONA POMYŚLNIE!"
-echo ">>> MyUpdater Enhanced jest gotowy do użycia."
-echo ">>> Zalecany restart GUI Enigma2!"
-echo ">>> Wtyczka znajduje się w Menu -> Pluginy"
-echo "------------------------------------------"
-
-log "Instalacja zakończona sukcesem"
-
-# Opcjonalny restart GUI
-if [ "${1:-}" = "--restart" ]; then
-    echo ""
-    echo "Restartowanie GUI Enigma2..."
-    killall -9 enigma2 2>/dev/null || systemctl restart enigma2 2>/dev/null || true
-fi
-
-exit 0

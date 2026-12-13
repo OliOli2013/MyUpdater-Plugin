@@ -1,7 +1,11 @@
-# MyUpdater Enhanced V5.1
+# MyUpdater Enhanced V5.2
 
 Wtyczka do aktualizacji list kanałów i oprogramowania dla dekoderów Enigma2.
-Jest to wersja V5.1, przebudowana przez **Paweł Pawełek** na bazie popularnej wtyczki Sancho.
+Jest to wersja V5.2, przebudowana przez **Paweł Pawełek** na bazie popularnej wtyczki Sancho.
+
+## Zmiany w 5.2
+
+Import M3U przeładowuje listy także po aktualizacji istniejącego bukietu. Adresy z numerem portu są zachowane. Aktualizator porównuje numery wersji i przygotowuje pliki w osobnym katalogu. Pobieranie list i aktualizacji wymaga poprawnych certyfikatów HTTPS.
 
 ## Funkcje
 
@@ -14,7 +18,7 @@ Jest to wersja V5.1, przebudowana przez **Paweł Pawełek** na bazie popularnej 
 
 ## Kompatybilność
 
-Wtyczka została przetestowana i działa na popularnych obrazach, m.in.:
+Dotychczasowe testy starszych wydań obejmowały m.in.
 * OpenATV (6.4 - 7.x)
 * OpenPLi
 

@@ -4,7 +4,7 @@
 from . import plugin  # <-- Ta linia importuje "plugin.py" (już po zmianie nazwy)
 
 # Wersja wtyczki
-__version__ = "V5 Enhanced"
+__version__ = "V5.2"
 __author__ = "Paweł Pawełek, Sancho, gut"
 __description__ = "MyUpdater Enhanced - kompatybilny z OpenATV/OpenPLI"
 
