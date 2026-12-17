@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-#  MyUpdater Enhanced V5.2 – Przebudowa by Paweł Pawełek (na bazie Sancho)
+#  MyUpdater Enhanced V5.3 – Przebudowa by Paweł Pawełek (na bazie Sancho)
 #  Kompatybilny z logiką list AIO Panel 4.2+
 #
 from __future__ import print_function, absolute_import
@@ -27,7 +27,7 @@ from threading import Thread
 
 PLUGIN_PATH = os.path.dirname(os.path.realpath(__file__))
 PLUGIN_TMP_PATH = "/tmp/MyUpdater/"
-VER = "V5.2"  # <-- ZMIANA WERSJI
+VER = "V5.3"  # <-- ZMIANA WERSJI
 LOG_FILE = "/tmp/MyUpdater_install.log"
 
 def version_key(text):
@@ -269,7 +269,43 @@ def get_s4a_lists():
             lst.append(("{} - {}".format(name, ver), "archive:{}".format(u)))
     except Exception as e:
         log("Błąd pobierania s4a lists: " + str(e))
-    return [i for i in lst if not any(x in i[0].lower() for x in ['bzyk', 'jakitaki'])]
+    return lst
+
+def merge_channel_lists(primary, supplementary):
+    """Prefer the AIO manifest for equivalent URLs and JakiTaki variants."""
+    def identity(action):
+        if not isinstance(action, str) or not action.startswith("archive:"):
+            return ("bouquet", tuple(action) if isinstance(action, tuple) else action)
+        url = action[len("archive:"):]
+        url = re.sub(r"^https://github\.com/([^/]+/[^/]+)/raw/(?:refs/heads/)?", r"https://raw.githubusercontent.com/\1/", url)
+        return ("archive", url)
+
+    def jaki_variant(title):
+        title = title.lower()
+        if 'jakitaki' not in title:
+            return None
+        if re.search(r'\b3\s*x\s*1\b|\b4\s*x\s*1\b', title):
+            return None
+        if re.search(r'2\s*x\s*1|19[.,]?2?e|astra', title):
+            slots = 'dual'
+        elif re.search(r'1\s*x\s*1|13e|hotbird', title):
+            slots = 'single'
+        else:
+            return None
+        return (slots, 'uhd' in title or '4k' in title)
+
+    seen, seen_jaki, result = set(), set(), []
+    for title, action in list(primary) + list(supplementary):
+        key = identity(action)
+        variant = jaki_variant(title)
+        if key in seen or (variant is not None and variant in seen_jaki):
+            continue
+        seen.add(key)
+        if variant is not None:
+            seen_jaki.add(variant)
+        result.append((title, action))
+    return result
+
 
 class MyUpdaterEnhanced(Screen):
     # <-- ZMIENIONO ROZMIAR OKNA I ELEMENTÓW WEWNĘTRZNYCH -->
@@ -341,7 +377,7 @@ class MyUpdaterEnhanced(Screen):
     def _bgLists(self):
         repo = get_repo_lists()
         s4a = get_s4a_lists()
-        all_lists = repo + s4a
+        all_lists = merge_channel_lists(repo, s4a)
         reactor.callFromThread(self._onLists, all_lists)
 
     def _onLists(self, lst):

@@ -1,7 +1,12 @@
-# MyUpdater Enhanced V5.2
+# MyUpdater Enhanced V5.3
 
 Wtyczka do aktualizacji list kanałów i oprogramowania dla dekoderów Enigma2.
-Jest to wersja V5.2, przebudowana przez **Paweł Pawełek** na bazie popularnej wtyczki Sancho.
+Jest to wersja V5.3, przebudowana przez **Paweł Pawełek** na bazie popularnej wtyczki Sancho.
+
+## Zmiany w 5.3
+
+- Przywrócono listy Bzyk83 i pozostałe z S4A bez odgórnej blokady autorów.
+- Połączenie katalogów: duplikaty URL oraz równoważne warianty JakiTaki są pomijane, z pierwszeństwem dla manifestu AIO. Dostępność list S4A zależy od zewnętrznego źródła HTTPS.
 
 ## Zmiany w 5.2
 
