@@ -1,7 +1,17 @@
-# MyUpdater Enhanced V5.3
+# MyUpdater Enhanced V5.4
 
 Wtyczka do aktualizacji list kanałów i oprogramowania dla dekoderów Enigma2.
-Jest to wersja V5.3, przebudowana przez **Paweł Pawełek** na bazie popularnej wtyczki Sancho.
+Jest to wersja V5.4, przebudowana przez **Paweł Pawełek** na bazie popularnej wtyczki Sancho.
+
+## Zmiany w 5.4
+
+**7. AIO IPTV — dodatkowe bukiety** otwiera dodatkowy katalog. Wybierz kraj lub temat, sprawdź liczbę pozycji przyjętych i pominiętych, a następnie potwierdź. MyUpdater zweryfikuje sumę SHA-256 playlisty i doda albo odświeży wyłącznie wskazany bukiet AIO. Nie podmienia całej listy ani lamedb.
+
+Przy lokalnych zmianach w bukiecie lub konflikcie identyfikatorów import zostanie wstrzymany. Dla zgodnych narzędzi EPG i piconów obok pliku `userbouquet.aio_world_*.tv` powstaje mapa `.tv.aio.json` z sumą SHA-256 bukietu, nazwami, adresami logo, identyfikatorami stacji i referencjami. Katalog jest wspólny z AIO Panel 18.3.0, więc odświeżenie tego samego bukietu w drugim narzędziu nie tworzy duplikatu.
+
+Importer M3U rozpoznaje przecinki w tytułach i atrybutach. Pomija powtórzone adresy i pozycje wymagające dodatkowych nagłówków. Nowy katalog przyjmuje wyłącznie kanały HTTPS. Dotychczasowy import M3U w menu „Listy kanałów” nadal obsługuje stacje HTTP i HTTPS, także z numerem portu. Samą listę wtyczka nadal pobiera przez HTTPS. Weryfikacja pliku nie jest testem odbioru. Dostępność kanałów zależy od regionu i nadawcy.
+
+Pakiety do instalacji ręcznej: [IPK](packages/enigma2-plugin-extensions-myupdater_5.4_all.ipk) i [DEB](packages/enigma2-plugin-extensions-myupdater_5.4_all.deb). Po aktualizacji uruchom ponownie GUI.
 
 ## Zmiany w 5.3
 

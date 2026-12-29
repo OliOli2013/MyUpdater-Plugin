@@ -1,5 +1,5 @@
 {
-  "tag": "v5.3",
-  "title": "MyUpdater Enhanced 5.3",
-  "notes": "Powrót Bzyk83 i pozostałych list S4A; deduplikacja adresów i wariantów JakiTaki z pierwszeństwem AIO. IPK/DEB. Wymaga dostępnego HTTPS feedu S4A."
+  "tag": "v5.4",
+  "title": "MyUpdater Enhanced 5.4",
+  "notes": "W menu głównym wybierz „7. AIO IPTV — dodatkowe bukiety”. Po wybraniu kraju lub tematu sprawdź liczbę kanałów i zatwierdź dodanie lub odświeżenie wybranego bukietu AIO. Własne bukiety i lista satelitarna pozostają bez zmian. Wtyczka zapisuje mapę kanałów dla EPG i piconów. Nowy katalog zawiera wyłącznie kanały HTTPS. Dotychczasowy import M3U nadal obsługuje stacje HTTP i HTTPS. Oba tryby pomijają duplikaty adresów i pozycje wymagające dodatkowych nagłówków. Po aktualizacji uruchom ponownie GUI."
 }

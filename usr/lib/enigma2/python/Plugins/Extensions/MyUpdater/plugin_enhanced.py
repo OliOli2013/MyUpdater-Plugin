@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-#  MyUpdater Enhanced V5.3 – Przebudowa by Paweł Pawełek (na bazie Sancho)
+#  MyUpdater Enhanced V5.4 – Przebudowa by Paweł Pawełek (na bazie Sancho)
 #  Kompatybilny z logiką list AIO Panel 4.2+
 #
 from __future__ import print_function, absolute_import
@@ -27,7 +27,7 @@ from threading import Thread
 
 PLUGIN_PATH = os.path.dirname(os.path.realpath(__file__))
 PLUGIN_TMP_PATH = "/tmp/MyUpdater/"
-VER = "V5.3"  # <-- ZMIANA WERSJI
+VER = "V5.4"  # <-- ZMIANA WERSJI
 LOG_FILE = "/tmp/MyUpdater_install.log"
 
 def version_key(text):
@@ -319,6 +319,8 @@ class MyUpdaterEnhanced(Screen):
     def __init__(self, session, args=0):
         Screen.__init__(self, session)
         self.session = session
+        self._closed = False
+        self.onClose.append(self._mark_closed)
         self.setTitle("MyUpdater Enhanced")
         
         self.distro = detect_distribution()
@@ -331,7 +333,8 @@ class MyUpdaterEnhanced(Screen):
             ("3. Pobierz Picony Transparent", "picons_github"),
             ("4. Aktualizacja Wtyczki", "plugin_update"),
             ("5. Informacja o Wtyczce", "plugin_info"),
-            ("6. Diagnostyka Systemu", "system_diagnostic")
+            ("6. Diagnostyka Systemu", "system_diagnostic"),
+            ("7. AIO IPTV — dodatkowe bukiety", "aio_bouquets")
         ])
         
         self["info"] = Label("Wybierz opcję i naciśnij OK")
@@ -351,6 +354,9 @@ class MyUpdaterEnhanced(Screen):
         else:
             self["info"].setText("Nieznany system - używam trybu uniwersalnego")
 
+    def _mark_closed(self):
+        self._closed = True
+
     def runMenuOption(self):
         sel = self["menu"].getCurrent()
         if not sel: return
@@ -359,6 +365,9 @@ class MyUpdaterEnhanced(Screen):
         
         if key == "menu_lists":
             self.runChannelListMenu()
+        elif key == "aio_bouquets":
+            from .aio_bouquets import open_picker
+            open_picker(self, self.session, 'info')
         elif key == "menu_softcam":
             self.runSoftcamMenu()
         elif key == "picons_github":
@@ -481,30 +490,14 @@ class MyUpdaterEnhanced(Screen):
     def _parse_m3u_thread(self, tmp_m3u_path, bouquet_id, bouquet_name):
         """Wątek roboczy do parsowania M3U i tworzenia pliku bukietu. (Logika AIO)"""
         try:
+            from .aio_bouquets import parse_lines
+            with io.open(tmp_m3u_path, 'r', encoding='utf-8-sig', errors='replace') as handle:
+                content, channels, skipped = parse_lines(handle, bouquet_name)
             e2_bouquet_path = os.path.join(PLUGIN_TMP_PATH, bouquet_id)
-            e2_lines = [u"#NAME {}\n".format(bouquet_name)]
-            channel_name = u"N/A"
-            
-            with io.open(tmp_m3u_path, 'r', encoding='utf-8', errors='ignore') as f:
-                for line in f:
-                    line = line.strip()
-                    if line.startswith('#EXTINF:'):
-                        try:
-                            channel_name = line.split(',')[-1].strip()
-                        except:
-                            channel_name = u"Brak Nazwy"
-                    elif line.startswith('http://') or line.startswith('https://'):
-                        formatted_url = line.replace(':', '%3a')
-                        e2_lines.append(u"#SERVICE 4097:0:1:0:0:0:0:0:0:0:{}:{}\n".format(formatted_url, channel_name))
-                        channel_name = u"N/A"
-            
-            if len(e2_lines) <= 1:
-                raise Exception("Nie znaleziono kanałów w pliku M3U")
-
-            with io.open(e2_bouquet_path, 'w', encoding='utf-8') as f:
-                f.writelines(e2_lines)
-
-            reactor.callFromThread(self._install_parsed_bouquet, e2_bouquet_path, bouquet_id)
+            with open(e2_bouquet_path, 'wb') as handle:
+                handle.write(content)
+            reactor.callFromThread(self._install_parsed_bouquet, e2_bouquet_path,
+                                   bouquet_id, len(channels), skipped)
 
         except Exception as e:
             log("[MyUpdater] Błąd parsowania M3U: " + str(e))
@@ -512,7 +505,7 @@ class MyUpdaterEnhanced(Screen):
                 reactor.callFromThread(self.wait_message_box.close)
             reactor.callFromThread(msg, self.session, "Błąd parsowania pliku M3U:\n{}".format(e), typ=MessageBox.TYPE_ERROR)
 
-    def _install_parsed_bouquet(self, tmp_bouquet_path, bouquet_id):
+    def _install_parsed_bouquet(self, tmp_bouquet_path, bouquet_id, count=None, skipped=0):
         """Wywoływane w głównym wątku: Kopiuje plik bukietu i aktualizuje bouquets.tv. (Logika AIO)"""
         if self.wait_message_box:
             try:
@@ -558,6 +551,8 @@ class MyUpdaterEnhanced(Screen):
             return
 
         m = "Bukiet '{}' został pomyślnie dodany.\nPrzeładowuję listy...".format(bouquet_id) if not entry_exists else "Bukiet '{}' został zaktualizowany.\nPrzeładowuję listy...".format(bouquet_id)
+        if count is not None:
+            m += "\nKanały IPTV: %d. Pominięto: %d." % (count, skipped)
         msg(self.session, m, typ=MessageBox.TYPE_INFO, timeout=5)
         reload_settings_python(self.session)
 

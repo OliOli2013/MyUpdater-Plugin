@@ -8,7 +8,7 @@ d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 mkdir -p "$d/data/$base" "$d/control" packages
 cp "$base/plugin_enhanced.py" "$d/data/$base/plugin.py"
-cp "$base/__init__.py" "$base"/*.png "$base/install_archive_script.sh" diagnostic.sh "$d/data/$base/"
+cp "$base/aio_bouquets.py" "$base/__init__.py" "$base"/*.png "$base/install_archive_script.sh" diagnostic.sh "$d/data/$base/"
 chmod 755 "$d/data/$base/"*.sh
 chmod 644 "$d/data/$base/"*.py "$d/data/$base/"*.png
 cat > "$d/control/control" <<EOF

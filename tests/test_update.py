@@ -33,7 +33,7 @@ class Imports(unittest.TestCase):
     def test_compare(self):
         obj=MagicMock()
         check=scope['_onUpdate']
-        for val in ('V5.3 Enhanced','5.3.0','V5.2 Enhanced','html'):
+        for val in ('V5.4 Enhanced','5.4.0','V5.3 Enhanced','5.3.0','V5.2 Enhanced','html'):
             check(obj,val,'url')
         obj.session.openWithCallback.assert_not_called()
         check(obj,'V5.10 Enhanced','url')

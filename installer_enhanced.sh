@@ -12,6 +12,7 @@ REQUIRED_PKGS="wget tar unzip bash"
 # Pliki do pobrania
 FILES_TO_DOWNLOAD="
 plugin_enhanced.py
+aio_bouquets.py
 logo.png
 myupdater.png
 __init__.py
@@ -151,7 +152,7 @@ done
 PY=$(command -v python3 || command -v python)
 "$PY" - "$stage" <<'PY'
 import os,sys
-for name in ('__init__.py','plugin.py'):
+for name in ('__init__.py','plugin.py','aio_bouquets.py'):
     with open(os.path.join(sys.argv[1],name),'rb') as f:
         compile(f.read(),name,'exec')
 for name in ('logo.png','myupdater.png'):
